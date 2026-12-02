@@ -1,0 +1,166 @@
+# Release workflow of BungAku-DXC: build the zip, GATE it with BungAku-Lab, publish only if the gate passed, then verify
+# the published asset. Based on the lab's templates/workflows/release-gate.yml; the gate, publish and verify jobs are the
+# template's (tests/release-template/same-jobs.sh in the lab proves it); only the build job is the plugin's own.
+# Update the lab version with: bin/pin-lab vX.Y.Z .github/workflows/release-zip.yml .github/workflows/lab.yml   (run in the lab repo)
+#
+# Push a tag vX.Y.Z to release: the zip bungaku-dxc-X.Y.Z.zip (root folder bungaku-dxc) is built from the tag, gated, published
+# with the lab report, and the published asset is checked against the lab's own build of the tag.
+# A failed gate means no release is published; the tag stays. Fix the problem, delete the tag and tag again.
+# Run it by hand with publish = false for a dry run: it builds and gates the zip and publishes nothing.
+# Run it by hand with gate = advisory only when the lab itself is broken: it then publishes even though the gate failed,
+# and says so in the run summary. A tag push always enforces the gate.
+name: Build & Attach Release Zip
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build and publish a zip for, e.g. v1.2.0'
+        required: true
+      publish:
+        description: false = dry run, nothing is published
+        type: boolean
+        default: true
+      gate:
+        description: enforce, or advisory (publish even if the gate failed; for a broken lab only)
+        type: choice
+        options:
+          - enforce
+          - advisory
+        default: enforce
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+      previous: ${{ steps.previous.outputs.name }}
+    steps:
+      - name: Resolve tag name and version number
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "number=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout code at the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.name }}
+          fetch-depth: 0
+
+      - name: Find the previous release of this plugin (the gate compares against it)
+        id: previous
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          # Nearest earlier tag whose tree holds the plugin's main file. v1.1.1 and older are the plugin before its rename
+          # (mec-docx-converter.php): another slug, so not comparable. Empty = the gate skips the parity suite.
+          prev=""
+          for t in $(git tag --merged "${TAG}^" --sort=-version:refname); do
+            if git cat-file -e "${t}:bungaku-dxc.php" 2>/dev/null; then prev="$t"; break; fi
+          done
+          echo "name=$prev" >> "$GITHUB_OUTPUT"
+          echo "previous release to compare with: ${prev:-none}"
+
+      - name: Assemble clean plugin folder
+        run: |
+          mkdir -p build/bungaku-dxc
+          # the same exclusions as build.exclude in the lab's targets/bungaku-dxc/target.json (README.md and assets/ are repo-only)
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.distignore' \
+            --exclude='README.md' \
+            --exclude='assets' \
+            --exclude='node_modules' \
+            --exclude='*.zip' \
+            --exclude='build' \
+            --exclude='tests' \
+            ./ build/bungaku-dxc/
+
+      - name: Sync the plugin Version header and readme.txt Stable tag to the tag
+        run: |
+          # first match only, like the lab's build.version_files
+          sed -i "0,/^[[:space:]]*\*[[:space:]]*Version:.*/s//\ * Version:     ${{ steps.tag.outputs.number }}/" build/bungaku-dxc/bungaku-dxc.php
+          sed -i "0,/^Stable tag:.*/s//Stable tag: ${{ steps.tag.outputs.number }}/" build/bungaku-dxc/readme.txt
+
+      - name: Create versioned zip
+        run: |
+          cd build
+          zip -rq "bungaku-dxc-${{ steps.tag.outputs.number }}.zip" bungaku-dxc
+
+      - name: Keep the zip for the gate and the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zip
+          path: build/*.zip
+          retention-days: 14
+
+  gate:
+    needs: build
+    uses: bungakku/BungAku-Lab/.github/workflows/check.yml@4c93b8658c17f83f4cac388f10ee81a8a8cd95f0 # v1.2.0
+    with:
+      target: bungaku-dxc
+      mode: release
+      checkout: true
+      source-ref: ${{ needs.build.outputs.tag }}
+      ref: ${{ needs.build.outputs.tag }}
+      zip-artifact: release-zip
+      base-tag: ${{ needs.build.outputs.previous }}
+
+  publish:
+    needs: [build, gate]
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' && github.event.inputs.publish != 'false' &&
+      (needs.gate.result == 'success' || (github.event_name == 'workflow_dispatch' && github.event.inputs.gate == 'advisory')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Say so when the gate was bypassed
+        if: ${{ needs.gate.result != 'success' }}
+        env:
+          GATE: ${{ needs.gate.result }}
+        run: |
+          echo "::warning::Published without a passing gate (advisory mode); gate result: $GATE"
+          echo "### Published WITHOUT a passing gate (advisory mode). Gate result: $GATE" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-zip
+          path: build
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: lab-report
+          path: report
+      - name: Name the report after the release
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          # not a .zip: the theme updater takes the first .zip asset of a release
+          [ -f report/lab-report.json ] && cp report/lab-report.json "report/lab-report-${TAG}.json" || echo "no report to attach"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            build/*.zip
+            report/lab-report-${{ needs.build.outputs.tag }}.json
+
+  verify:
+    needs: [build, publish]
+    # runs after every publish, also an advisory one (the implicit success() would skip it when the gate had failed)
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    uses: bungakku/BungAku-Lab/.github/workflows/verify.yml@4c93b8658c17f83f4cac388f10ee81a8a8cd95f0 # v1.2.0
+    with:
+      target: bungaku-dxc
+      tag: ${{ needs.build.outputs.tag }}
+      zip-artifact: release-zip
