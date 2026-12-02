@@ -1,0 +1,22 @@
+# BungAku-Lab check for pull requests of this repository (static, php and browser suites on PHP 8.3 with Chromium).
+# Update the lab version with: bin/pin-lab vX.Y.Z .github/workflows/release-zip.yml .github/workflows/lab.yml   (run in the lab repo)
+name: lab
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    uses: bungakku/BungAku-Lab/.github/workflows/check.yml@4c93b8658c17f83f4cac388f10ee81a8a8cd95f0 # v1.2.0
+    with:
+      target: bungaku-dxc
+      mode: pr
+      checkout: true
