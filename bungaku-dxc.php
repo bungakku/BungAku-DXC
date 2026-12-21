@@ -3,7 +3,7 @@
  * Plugin Name: BungAku-DXC
  * Plugin URI:  https://github.com/bungakku/BungAku-DXC
  * Description: DocX Converter. Converts semantically marked up .docx documents to clean HTML for pasting from Word, Google Docs, etc.
- * Version:     1.2.0
+ * Version:     1.2.1
  * Author:      Biswajit
  * Author URI:  https://github.com/bungakku
  * License:     BSD 2-clause
@@ -47,7 +47,7 @@ function bungaku_dxc_admin_assets( $hook ) {
         'bungaku-dxc-style',
         plugin_dir_url( __FILE__ ) . 'bungaku-dxc.css',
         array(),
-        '1.2.0'
+        '1.2.1'
     );
 }
 
@@ -115,7 +115,7 @@ function bungaku_dxc_load_scripts() {
         'bungaku-dxc-editor',
         plugin_dir_url( __FILE__ ) . 'bungaku-dxc-editor.js',
         array( 'jquery' ),
-        '1.2.0',
+        '1.2.1',
         true
     );
 
@@ -123,7 +123,7 @@ function bungaku_dxc_load_scripts() {
         'bungaku-dxc-tabs',
         plugin_dir_url( __FILE__ ) . 'bungaku-dxc-tabs.js',
         array(),
-        '1.2.0',
+        '1.2.1',
         true
     );
 }
@@ -147,7 +147,7 @@ function bungaku_dxc_check_for_update( $transient ) {
         require_once ABSPATH . 'wp-admin/includes/plugin.php';
     }
     $this_plugin_data = get_plugin_data( __FILE__, false, false );
-    $current_version  = $this_plugin_data['Version'] ?? '1.2.0';
+    $current_version  = $this_plugin_data['Version'] ?? '1.2.1';
 
     // Get the latest release info from GitHub API (cached for 12 hours).
     $release = get_transient( 'bungaku_dxc_github_release' );
@@ -237,3 +237,22 @@ register_deactivation_hook( __FILE__, 'bungaku_dxc_clear_update_cache' );
 function bungaku_dxc_clear_update_cache() {
     delete_transient( 'bungaku_dxc_github_release' );
 }
+
+/**
+ * A GitHub zipball unpacks into owner-repo-<sha>/; WordPress installs the update into whatever folder the package has, so put it back.
+ */
+function bungaku_dxc_fix_source_folder( $source, $remote_source, $upgrader, $hook_extra ) {
+    global $wp_filesystem;
+    if ( empty( $hook_extra['plugin'] ) || plugin_basename( __FILE__ ) !== $hook_extra['plugin'] ) {
+        return $source;
+    }
+    $proper = trailingslashit( $remote_source ) . dirname( plugin_basename( __FILE__ ) ) . '/';
+    if ( trailingslashit( $source ) === $proper ) {
+        return $source;
+    }
+    if ( ! $wp_filesystem->move( untrailingslashit( $source ), untrailingslashit( $proper ), true ) ) {
+        return new WP_Error( 'bungaku_dxc_rename_failed', 'Could not rename the update folder.' );
+    }
+    return $proper;
+}
+add_filter( 'upgrader_source_selection', 'bungaku_dxc_fix_source_folder', 10, 4 );
