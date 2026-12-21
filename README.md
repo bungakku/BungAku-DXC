@@ -42,6 +42,12 @@ The plugin checks the [GitHub releases](https://github.com/bungakku/BungAku-DXC/
 
 Please use the [issue tracker](https://github.com/bungakku/BungAku-DXC/issues).
 
+## License
+
+BungAku-DXC is licensed under the **GNU General Public License, version 2 or later** (GPLv2 or later). See [LICENSE](LICENSE) for the full text.
+
+The bundled conversion engine (Mammoth.js) and the other JavaScript libraries remain under their own licenses; their copyright notices and license texts are reproduced in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+
 ## Author
 
 Biswajit Thokchom · [github.com/bungakku](https://github.com/bungakku)

@@ -4,7 +4,7 @@ Contributors: Biswajit Thokchom
 Tags: docx, html, word, office, paste, converter, bungaku
 Requires at least: 5.0
 Tested up to: 6.9.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Author URL:  https://github.com/bungakku
@@ -90,6 +90,12 @@ Please use the [GitHub issue tracker](https://github.com/bungakku/BungAku-DXC/is
 
 == Changelog ==
 
+= v1.2.2 =
+License and attribution cleanup.
+* Fixed the conflicting license statements: the plugin header now declares GPLv2 or later (with the GPL-2.0 license URI), matching this readme, and the license text ships in `LICENSE`. `README.md` now has a License section.
+* Added `THIRD_PARTY_NOTICES.txt` with the copyright notices and license texts for the bundled third-party code, including the Mammoth.js BSD-2-Clause attribution for the bundled conversion engine, and corrected the license labels in the Credits section (lop, option and dingbat-to-unicode are BSD-2-Clause; ieee754 is BSD-3-Clause; JSZip is used under its MIT option).
+* No functional, conversion or output changes.
+
 = v1.2.1 =
 Maintenance release.
 * Fixed: a document with a picture anchored with text wrapping (Word's Wrap Text -> Square, Tight or Through) and positioned by a numeric offset (Position -> More Layout Options -> absolute position) could not be converted at all - the whole import stopped with a script error instead of showing the preview. Such an anchor has no alignment element, and the picture reader asked the empty fallback element for its text. The fallback now returns an empty string like a childless element, so the picture is imported without a float class (the same result as any anchor with no alignment) and the rest of the document converts normally. Anchors that use an alignment keep their `alignleft`/`alignright`/`aligncenter` class, and all other documents convert exactly as before.
@@ -126,16 +132,23 @@ First stable release.
 
 Developed by: Biswajit Thokchom
 
-This plugin bundles the following open-source libraries:
+This plugin bundles the following open-source libraries in `bungaku-dxc-editor.js`:
 
-* [JSZip](https://stuk.github.io/jszip/) — reads the `.docx` file's zip container. (c) Stuart Knightley, MIT/GPLv3 dual license.
-* [pako](https://github.com/nodeca/pako) — compression, used internally by JSZip. MIT license.
-* [@xmldom/xmldom](https://github.com/xmldom/xmldom) — parses the underlying OOXML part files. MIT license.
-* [Bluebird](http://bluebirdjs.com/) — promise implementation used throughout the conversion pipeline. MIT license.
-* [Underscore.js](https://underscorejs.org/) — utility functions used throughout. (c) Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative Reporters & Editors. MIT license.
-* [lop](https://github.com/mwilliamson/lop) — parses the style-map syntax (e.g. `p[style-name='Foo'] => h1`). MIT license.
-* [dingbat-to-unicode](https://github.com/mwilliamson/node-dingbat-to-unicode) — converts Word's Wingdings/Symbol dingbat characters to their Unicode equivalents. MIT license.
-* [xmlbuilder-js](https://github.com/oozcitak/xmlbuilder-js) — builds XML for the embedded style-map feature. MIT license.
-* [slug](https://github.com/dodo/node-slug) — generates clean filenames for uploaded images. MIT license.
-* [buffer](https://github.com/feross/buffer) — Node.js `Buffer` API polyfill for the browser. (c) Feross Aboukhadijeh. MIT license.
-* [base64-js](https://github.com/beatgammit/base64-js) and [ieee754](https://github.com/feross/ieee754) — small MIT-licensed helpers used by `buffer`.
+* [Mammoth.js](https://github.com/mwilliamson/mammoth.js) — the `.docx` conversion engine, bundled under the internal name `mec`. (c) 2013 Michael Williamson. BSD 2-Clause.
+* [JSZip](https://stuk.github.io/jszip/) — reads the `.docx` file's zip container. (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger and António Afonso. MIT (chosen from its MIT/GPLv3 dual license).
+* [pako](https://github.com/nodeca/pako) — compression, embedded in JSZip's browser build. (c) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn. MIT.
+* lie, immediate, setimmediate and readable-stream — promise, scheduling and stream helpers embedded in JSZip's browser build. MIT.
+* [@xmldom/xmldom](https://github.com/xmldom/xmldom) — parses the underlying OOXML part files. (c) Christopher J. Brody, @jindw and contributors. MIT.
+* [Bluebird](http://bluebirdjs.com/) — promise implementation used throughout the conversion pipeline. (c) 2013-2018 Petka Antonov. MIT.
+* [Underscore.js](https://underscorejs.org/) — utility functions used throughout. (c) 2009-2026 Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative Reporters & Editors. MIT.
+* [lop](https://github.com/mwilliamson/lop) — parses the style-map syntax (e.g. `p[style-name='Foo'] => h1`). (c) 2013 Michael Williamson. BSD 2-Clause.
+* [option](https://github.com/mwilliamson/node-options) — option type used by lop. (c) 2013 Michael Williamson. BSD 2-Clause.
+* [dingbat-to-unicode](https://github.com/mwilliamson/dingbat-to-unicode) — converts Word's Wingdings/Symbol dingbat characters to their Unicode equivalents. (c) 2021 Michael Williamson. BSD 2-Clause.
+* [xmlbuilder-js](https://github.com/oozcitak/xmlbuilder-js) — builds XML for the embedded style-map feature. (c) 2013 Ozgur Ozcitak. MIT.
+* [slug](https://github.com/dodo/node-slug) — generates clean filenames for uploaded images. (c) 2014 dodo. MIT.
+* [buffer](https://github.com/feross/buffer) — Node.js `Buffer` API polyfill for the browser. (c) Feross Aboukhadijeh and contributors. MIT.
+* [base64-js](https://github.com/beatgammit/base64-js) — base64 helpers used by `buffer`. (c) 2014 Jameson Little. MIT.
+* [ieee754](https://github.com/feross/ieee754) — IEEE-754 helpers used by `buffer`. (c) 2008 Fair Oaks Labs, Inc. BSD 3-Clause.
+* process — Node.js `process` shim. (c) 2013 Roman Shtylman. MIT.
+
+The full copyright notices and license texts are in `THIRD_PARTY_NOTICES.txt`.

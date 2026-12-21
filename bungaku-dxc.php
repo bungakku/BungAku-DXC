@@ -3,10 +3,11 @@
  * Plugin Name: BungAku-DXC
  * Plugin URI:  https://github.com/bungakku/BungAku-DXC
  * Description: DocX Converter. Converts semantically marked up .docx documents to clean HTML for pasting from Word, Google Docs, etc.
- * Version:     1.2.1
+ * Version:     1.2.2
  * Author:      Biswajit
  * Author URI:  https://github.com/bungakku
- * License:     BSD 2-clause
+ * License:     GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: bungaku-dxc
  * Update URI:  https://github.com/bungakku/BungAku-DXC
  */
@@ -47,7 +48,7 @@ function bungaku_dxc_admin_assets( $hook ) {
         'bungaku-dxc-style',
         plugin_dir_url( __FILE__ ) . 'bungaku-dxc.css',
         array(),
-        '1.2.1'
+        '1.2.2'
     );
 }
 
@@ -115,7 +116,7 @@ function bungaku_dxc_load_scripts() {
         'bungaku-dxc-editor',
         plugin_dir_url( __FILE__ ) . 'bungaku-dxc-editor.js',
         array( 'jquery' ),
-        '1.2.1',
+        '1.2.2',
         true
     );
 
@@ -123,7 +124,7 @@ function bungaku_dxc_load_scripts() {
         'bungaku-dxc-tabs',
         plugin_dir_url( __FILE__ ) . 'bungaku-dxc-tabs.js',
         array(),
-        '1.2.1',
+        '1.2.2',
         true
     );
 }
@@ -147,7 +148,7 @@ function bungaku_dxc_check_for_update( $transient ) {
         require_once ABSPATH . 'wp-admin/includes/plugin.php';
     }
     $this_plugin_data = get_plugin_data( __FILE__, false, false );
-    $current_version  = $this_plugin_data['Version'] ?? '1.2.1';
+    $current_version  = $this_plugin_data['Version'] ?? '1.2.2';
 
     // Get the latest release info from GitHub API (cached for 12 hours).
     $release = get_transient( 'bungaku_dxc_github_release' );
