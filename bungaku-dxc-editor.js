@@ -18387,6 +18387,9 @@ var emptyElement = exports.emptyElement = {
     firstOrEmpty: function() {
         return emptyElement;
     },
+    text: function() {
+        return "";
+    },
     attributes: {},
     children: []
 };

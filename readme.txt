@@ -90,6 +90,9 @@ Please use the [GitHub issue tracker](https://github.com/bungakku/BungAku-DXC/is
 
 == Changelog ==
 
+= Unreleased =
+Conversion engine fix.
+* Fixed: a document with a picture anchored with text wrapping (Word's Wrap Text -> Square, Tight or Through) and positioned by a numeric offset (Position -> More Layout Options -> absolute position) could not be converted at all - the whole import stopped with a script error instead of showing the preview. Such an anchor has no alignment element, and the picture reader asked the empty fallback element for its text. The fallback now returns an empty string like a childless element, so the picture is imported without a float class (the same result as any anchor with no alignment) and the rest of the document converts normally. Anchors that use an alignment keep their `alignleft`/`alignright`/`aligncenter` class, and all other documents convert exactly as before.
 
 = v1.2.0 =
 Rename release.
